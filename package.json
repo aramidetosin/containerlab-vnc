@@ -1,0 +1,146 @@
+{
+  "name": "containerlab-vnc",
+  "displayName": "Containerlab VNC",
+  "description": "Open the screen of a containerlab node over VNC in an editor tab, from Access > VNC in the Containerlab Explorer.",
+  "version": "0.1.0",
+  "publisher": "local-test",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aramidetosin/containerlab-vnc.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aramidetosin/containerlab-vnc/issues"
+  },
+  "homepage": "https://github.com/aramidetosin/containerlab-vnc#readme",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "containerlab",
+    "vnc",
+    "vrnetlab",
+    "network lab",
+    "qemu"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "extensionDependencies": [
+    "srl-labs.vscode-containerlab"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onCommand:containerlabVnc.connect",
+    "onCommand:containerlabVnc.graphicalShell",
+    "onView:containerlabVnc.nodes"
+  ],
+  "contributes": {
+    "views": {
+      "containerlabViewContainer": [
+        {
+          "id": "containerlabVnc.nodes",
+          "name": "VNC",
+          "icon": "$(device-desktop)"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "containerlabVnc.connect",
+        "title": "Connect (VNC)",
+        "category": "Containerlab",
+        "icon": "$(device-desktop)"
+      },
+      {
+        "command": "containerlabVnc.refresh",
+        "title": "Refresh",
+        "category": "Containerlab VNC",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "containerlabVnc.graphicalShell",
+        "title": "VNC",
+        "category": "Containerlab",
+        "icon": "$(device-desktop)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "containerlabVnc.refresh",
+          "when": "view == containerlabVnc.nodes",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "containerlabVnc.connect",
+          "when": "view == containerlabVnc.nodes && viewItem == node-vnc",
+          "group": "inline"
+        },
+        {
+          "command": "containerlabVnc.connect",
+          "when": "view == containerlabVnc.nodes && viewItem == node-vnc",
+          "group": "navigation"
+        }
+      ],
+      "containerlab/node/context": [
+        {
+          "command": "containerlabVnc.graphicalShell"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "containerlabVnc.graphicalShell",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Containerlab VNC",
+      "properties": {
+        "containerlabVnc.portRange": {
+          "type": "string",
+          "default": "5900-5999",
+          "description": "TCP ports looked at for VNC servers inside each node container (first-last)."
+        },
+        "containerlabVnc.showNodesWithoutVnc": {
+          "type": "boolean",
+          "default": true,
+          "description": "List nodes that have no VNC server, with a hint on how to give them one."
+        },
+        "containerlabVnc.scaleToFit": {
+          "type": "boolean",
+          "default": true,
+          "description": "Scale the remote screen to the size of the tab."
+        },
+        "containerlabVnc.viewOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Open screens without sending keyboard and mouse input."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit -p .",
+    "package": "npm run typecheck && npm run build && vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@novnc/novnc": "^1.7.0"
+  },
+  "icon": "media/icon.png"
+}
