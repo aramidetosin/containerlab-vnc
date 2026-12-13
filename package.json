@@ -3,7 +3,7 @@
   "displayName": "Containerlab VNC",
   "description": "Open the screen of a containerlab node over VNC in an editor tab, from Access > VNC in the Containerlab Explorer.",
   "version": "0.1.0",
-  "publisher": "local-test",
+  "publisher": "levelupit",
   "license": "MIT",
   "repository": {
     "type": "git",
