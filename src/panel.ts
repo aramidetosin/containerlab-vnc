@@ -12,15 +12,21 @@ const panels = new Map<string, VncPanel>();
 export function showNode(ctx: vscode.ExtensionContext, node: ClabNode, ep: VncEndpoint): void {
     const key = node.container;
     const open = panels.get(key);
-    if (open) { open.panel.reveal(); return; }
+    if (open) {
+        // reveal() throws "Webview is disposed" on a closed panel; such an entry is dropped and the node opens in a new tab
+        try { open.panel.reveal(); return; } catch { panels.delete(key); }
+    }
     panels.set(key, new VncPanel(ctx, node, ep));
 }
 
 class VncPanel {
     readonly panel: vscode.WebviewPanel;
     private stream?: VncStream;
+    private disposed = false;
+    private readonly key: string;
 
     constructor(private ctx: vscode.ExtensionContext, private node: ClabNode, private ep: VncEndpoint) {
+        this.key = node.container;
         const cfg = vscode.workspace.getConfiguration("containerlabVnc");
         this.panel = vscode.window.createWebviewPanel("containerlabVnc.screen", `${node.name} (VNC)`, vscode.ViewColumn.Active, {
             enableScripts: true,
@@ -34,7 +40,23 @@ class VncPanel {
             scale: cfg.get<boolean>("scaleToFit", true),
         });
         this.panel.webview.onDidReceiveMessage(m => this.onMessage(m), undefined, ctx.subscriptions);
-        this.panel.onDidDispose(() => { this.stream?.close(); panels.delete(node.container); }, undefined, ctx.subscriptions);
+        this.panel.onDidDispose(() => this.onDispose(), undefined, ctx.subscriptions);
+    }
+
+    // The map entry goes first. Closing the stream runs its onClose callback, and anything that throws there would
+    // otherwise leave a disposed panel in the map for the next showNode() to reveal.
+    private onDispose(): void {
+        this.disposed = true;
+        if (panels.get(this.key) === this) { panels.delete(this.key); }
+        const s = this.stream;
+        this.stream = undefined;
+        s?.close();
+    }
+
+    /** Send to the webview; a closed tab has none, and reading panel.webview then throws "Webview is disposed" */
+    private post(msg: object): void {
+        if (this.disposed) { return; }
+        try { void this.panel.webview.postMessage(msg); } catch { /* disposed between the check and the call */ }
     }
 
     // every message names the webview's connection; a reconnect opens a new one while the old one is still closing
@@ -54,13 +76,13 @@ class VncPanel {
         this.stream = undefined;
         old?.close();
         this.connId = id;
-        const post = (msg: object) => { void this.panel.webview.postMessage({ ...msg, id }); };
+        const post = (msg: object) => this.post({ ...msg, id });
         if (this.opened) {
             // a reconnect: look the node up again, it may have been redeployed (new container, new address)
             const cfg = vscode.workspace.getConfiguration("containerlabVnc");
             const m = /^\s*(\d+)\s*-\s*(\d+)\s*$/.exec(cfg.get<string>("portRange", "5900-5999"));
             const fresh = await findNode(this.node.container, m ? Number(m[1]) : 5900, m ? Number(m[2]) : 5999, isRfb).catch(() => undefined);
-            if (id !== this.connId) { return; }
+            if (id !== this.connId || this.disposed) { return; }
             if (!fresh || fresh.endpoints.length === 0) {
                 post({ type: "closed", reason: fresh ? "no VNC server answers on the node now" : "the node's container is gone" });
                 return;

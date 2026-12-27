@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Fixed: after a node's VNC tab was closed while connected, opening the same node again failed with
+  "Error running command containerlabVnc.connect: Webview is disposed". The closed tab stayed registered as the node's
+  open tab. It is now removed when the tab closes, and a node whose registered tab is gone opens in a new tab.
+
 ## 0.1.0
 
 - **VNC** in the Access menu of each node in the Containerlab Explorer, next to SSH and Telnet.
