@@ -1,5 +1,6 @@
 node_modules/
 dist/
 *.vsix
-test/
+test/*
+!test/reopen.test.mjs
 .DS_Store
