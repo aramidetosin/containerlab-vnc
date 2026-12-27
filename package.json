@@ -131,7 +131,7 @@
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit -p .",
     "test": "node test/reopen.test.mjs",
-    "package": "npm run typecheck && npm run build && vsce package"
+    "package": "npm run typecheck && npm test && npm run build && vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
